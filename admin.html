@@ -19,15 +19,15 @@
   </div>
 
   <div class="card">
-    <h2 id="formTitle">1. Add a video</h2>
-    <label for="title">Video title</label>
-    <input type="text" id="title" placeholder="e.g. Our Science Experiment">
+    <h2 id="formTitle">1. Add a video or photo folder</h2>
+    <label for="title">Title</label>
+    <input type="text" id="title" placeholder="e.g. Our Science Experiment, or Camp Photos">
     <label for="student">Student name <span style="font-weight:400;color:#667085">(optional – printed on the QR card only, never put online)</span></label>
     <input type="text" id="student" placeholder="e.g. Ella">
-    <label for="url">Google Drive share link</label>
-    <textarea id="url" placeholder="Paste the Google Drive share link, e.g. https://drive.google.com/file/d/…/view?usp=sharing"></textarea>
-    <div class="hint">In Google Drive: right-click the video → Share → General access → <strong>“Anyone with the link”</strong> (Viewer) → Copy link. Keep the video in your personal Drive folder. Drive can take a few minutes to finish processing a newly uploaded video before it plays.</div>
-    <div class="row" style="margin-top:14px"><button id="add">Add video</button><button id="cancelEdit" class="secondary" style="display:none">Cancel edit</button></div>
+    <label for="url">Google Drive share link (video <em>or</em> folder)</label>
+    <textarea id="url" placeholder="Paste a Google Drive link to a video file or a folder"></textarea>
+    <div class="hint">In Google Drive: right-click the video → Share → General access → <strong>“Anyone with the link”</strong> (Viewer) → Copy link. For a <strong>folder of photos</strong>, share the folder the same way — parents will see a grid of everything in it, and photos you add later appear automatically. Drive can take a few minutes to finish processing a newly uploaded video before it plays.</div>
+    <div class="row" style="margin-top:14px"><button id="add">Add</button><button id="cancelEdit" class="secondary" style="display:none">Cancel edit</button></div>
     <div class="hint" id="editNote" style="display:none">Editing keeps the same QR code, so printed cards still work. Remember to download and upload the new videos.json afterwards.</div>
   </div>
 
@@ -52,7 +52,7 @@
     </div>
     <label for="base">Site address (used inside QR codes)</label>
     <input type="url" id="base" placeholder="https://yourname.github.io/videovault/">
-    <label for="heading">Heading printed on QR cards</label>
+    <label for="heading">Heading printed on video QR cards (folder cards say “See your child’s photos”)</label>
     <input type="text" id="heading" placeholder="Watch your child’s video">
   </div>
 
@@ -85,7 +85,7 @@ function render() {
     const pill = live === null ? "" : live.has(v.id) ? '<span class="pill ok">Published</span>' : '<span class="pill no">Not published yet</span>';
     return `<div class="list-item">
       <input type="checkbox" data-sel="${v.id}" ${selected.has(v.id) ? "checked" : ""} aria-label="select">
-      <div class="meta"><div class="t">${VV.esc(v.title)} ${pill}</div>
+      <div class="meta"><div class="t">${VV.esc(v.title)} <span class="pill kind">${VV.isFolder(v.url) ? "📁 Folder" : "🎬 Video"}</span> ${pill}</div>
       <div class="hint">${v.student ? "For: " + VV.esc(v.student) + " · " : ""}Added ${new Date(v.created).toLocaleDateString()}</div></div>
       <div class="row">
         <button class="small secondary" data-act="edit" data-id="${v.id}">Edit</button>
@@ -100,8 +100,8 @@ function render() {
 let editId = null;
 function setEditMode(v) {
   editId = v ? v.id : null;
-  $("formTitle").textContent = v ? "Edit video" : "1. Add a video";
-  $("add").textContent = v ? "Save changes" : "Add video";
+  $("formTitle").textContent = v ? "Edit video" : "1. Add a video or photo folder";
+  $("add").textContent = v ? "Save changes" : "Add";
   $("cancelEdit").style.display = $("editNote").style.display = v ? "" : "none";
   $("title").value = v ? v.title : ""; $("student").value = v ? v.student || "" : ""; $("url").value = v ? v.url : "";
   if (v) window.scrollTo({ top: 0, behavior: "smooth" });
@@ -150,11 +150,11 @@ $("printSel").onclick = () => {
 function printCards(vs) {
   if (!baseUrl()) return alert("Enter your site address (step 3) first so the QR codes point to the right place.");
   $("sheet").innerHTML = vs.map((v) => `<div class="qrcard">
-      <h3>${VV.esc($("heading").value || "Watch your video")}</h3>
+      <h3>${VV.isFolder(v.url) ? "See your child’s photos" : VV.esc($("heading").value || "Watch your video")}</h3>
       <div class="vt">${v.student ? "<strong>" + VV.esc(v.student) + "</strong> – " : ""}${VV.esc(v.title)}</div>
       ${VV.qrSvg(linkFor(v), 240)}
       <div class="how">📱 Scan with your phone or iPad camera</div>
-      <div class="priv">Private link – this code opens this one video only. Please don’t share it online.</div>
+      <div class="priv">Private link – this code opens this one ${VV.isFolder(v.url) ? "photo folder" : "video"} only. Please don’t share it online.</div>
     </div>`).join("");
   setTimeout(() => window.print(), 100);
 }

@@ -52,7 +52,20 @@ const VV = (() => {
     let m = url.match(/drive\.google\.com\/file\/d\/([\w-]+)/i) ||
             url.match(/drive\.google\.com\/(?:open|uc)\?(?:[^#]*&)?id=([\w-]+)/i);
     if (m) return `https://drive.google.com/file/d/${m[1]}/preview`;
+    // Google Drive folder -> embeddable grid view of the folder's files
+    m = url.match(/drive\.google\.com\/(?:drive\/(?:u\/\d+\/)?folders\/|embeddedfolderview\?id=)([\w-]+)/i) ||
+        url.match(/drive\.google\.com\/drive\/[^?#]*\?(?:[^#]*&)?id=([\w-]+)/i) ||
+        url.match(/drive\.google\.com\/folderview\?(?:[^#]*&)?id=([\w-]+)/i);
+    if (m) return `https://drive.google.com/embeddedfolderview?id=${m[1]}#grid`;
     return url;
+  }
+
+  const isFolder = (u) => /embeddedfolderview\?id=/i.test(u || "");
+  // The normal "open in Drive" page for fallback links
+  function openUrl(u) {
+    let m = (u || "").match(/embeddedfolderview\?id=([\w-]+)/i);
+    if (m) return `https://drive.google.com/drive/folders/${m[1]}`;
+    return (u || "").replace(/\/preview(\?.*)?$/, "/view");
   }
 
   function qrSvg(text, px) {
@@ -71,5 +84,5 @@ const VV = (() => {
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  return { b64u, randomB64u, encrypt, decrypt, extractUrl, toEmbedUrl, qrSvg, esc };
+  return { b64u, randomB64u, encrypt, decrypt, extractUrl, toEmbedUrl, isFolder, openUrl, qrSvg, esc };
 })();

@@ -40,3 +40,6 @@ button.small { padding:6px 10px; font-size:.85rem; }
   #sheet { display:flex !important; flex-wrap:wrap; gap:0 6mm; }
   @page { margin: 12mm; }
 }
+
+.player.folder { aspect-ratio:auto; height:75vh; min-height:420px; background:#fff; border:1px solid var(--line); }
+.pill.kind { background:#eaeffb; color:var(--brand); }
