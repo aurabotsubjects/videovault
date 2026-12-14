@@ -19,3 +19,13 @@ Private, QR-code-only video sharing for a classroom. Videos stay in your persona
 - The Admin button on the landing page asks for a password (checked in the browser; it is a convenience gate, not strong security – the real protection is that nothing sensitive is stored on the site).
 - The library with keys lives in the admin's browser (localStorage). Use **Backup** (keep private; do not upload to GitHub).
 - Removing a video + re-uploading `videos.json` kills its QR code. To fully revoke, also stop sharing the file in Google Drive.
+
+## Turning on the photo gallery (optional, for folders)
+The gallery lists a shared Drive folder's photos so parents can click through them, tick photos and download them (a ZIP for several). It needs a free Google API key:
+1. Go to https://console.cloud.google.com → create a project (any name).
+2. APIs & Services → Library → search **Google Drive API** → Enable.
+3. APIs & Services → Credentials → Create credentials → **API key**.
+4. Edit the key: *Application restrictions* → Websites → add `https://aurabotsubjects.github.io/*`; *API restrictions* → Restrict key → Google Drive API only. Save.
+5. Paste the key into `config.js` (between the quotes) and upload `config.js` to the repo.
+Without a key the folder still shows in the normal Drive grid view; the "View as gallery" button just doesn't appear.
+Note: the key is visible to anyone who views the site's code, which is normal for these keys – the restrictions above are what protect it.

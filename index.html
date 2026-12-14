@@ -12,7 +12,9 @@
 <div class="wrap">
   <div id="app" class="card center"><p>Loading…</p></div>
 </div>
+<script src="config.js"></script>
 <script src="shared.js"></script>
+<script src="gallery.js"></script>
 <script>
 (async () => {
   const app = document.getElementById("app");
@@ -53,7 +55,10 @@
     document.title = info.t || "Video";
     show(`<h1>${VV.esc(info.t || "Video")}</h1>
       <div class="player${VV.isFolder(info.u) ? ' folder' : ''}"><iframe src="${VV.esc(info.u)}" allowfullscreen allow="autoplay; fullscreen; picture-in-picture" referrerpolicy="no-referrer"></iframe></div>
+      ${VV.isFolder(info.u) && Gallery.enabled() ? '<p><button id="galBtn">🖼️ View as gallery</button></p>' : ""}
       <p class="hint">${VV.isFolder(info.u) ? "Tap a photo to open it. Not showing?" : "Video not showing?"} <a href="${VV.esc(VV.openUrl(info.u))}" target="_blank" rel="noopener noreferrer">Open it in Google Drive</a>.</p>`);
+    const gb = document.getElementById("galBtn");
+    if (gb) gb.onclick = () => Gallery.open(Gallery.folderId(info.u), info.t);
   } catch (e) {
     show(`<div class="msg"><strong>Sorry, this video can’t be opened.</strong><br>The QR code may be incomplete or the video may have been removed. Please check with your child’s teacher.<br><small style="opacity:.8">Technical detail: ${VV.esc(e.message)}</small></div>`);
   }
