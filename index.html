@@ -44,17 +44,18 @@
   }
   try {
     const res = await fetch("videos.json?ts=" + Date.now(), { cache: "no-store" });
-    if (!res.ok) throw new Error("no list");
+    if (!res.ok) throw new Error("videos.json was not found on the site (not uploaded yet?)");
     const data = await res.json();
     const entry = (data.videos || []).find((v) => v.id === id);
-    if (!entry) throw new Error("missing");
-    const info = await VV.decrypt(entry, key);
+    if (!entry) throw new Error("this video is not in the published videos.json yet (upload the latest videos.json, then wait a few minutes)");
+    let info;
+    try { info = await VV.decrypt(entry, key); } catch (_) { throw new Error("the QR code key doesn't match the published videos.json (was the video re-added after this QR was printed?)"); }
     document.title = info.t || "Video";
     show(`<h1>${VV.esc(info.t || "Video")}</h1>
       <div class="player"><iframe src="${VV.esc(info.u)}" allowfullscreen allow="autoplay; fullscreen; picture-in-picture" referrerpolicy="no-referrer"></iframe></div>
       <p class="hint">Video not showing? <a href="${VV.esc(info.u.replace(/\/preview(\?.*)?$/, "/view"))}" target="_blank" rel="noopener noreferrer">Open it in a new tab</a>.</p>`);
   } catch (e) {
-    show(`<div class="msg"><strong>Sorry, this video can’t be opened.</strong><br>The QR code may be incomplete or the video may have been removed. Please check with your child’s teacher.</div>`);
+    show(`<div class="msg"><strong>Sorry, this video can’t be opened.</strong><br>The QR code may be incomplete or the video may have been removed. Please check with your child’s teacher.<br><small style="opacity:.8">Technical detail: ${VV.esc(e.message)}</small></div>`);
   }
 })();
 </script>

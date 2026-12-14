@@ -19,7 +19,7 @@
   </div>
 
   <div class="card">
-    <h2>1. Add a video</h2>
+    <h2 id="formTitle">1. Add a video</h2>
     <label for="title">Video title</label>
     <input type="text" id="title" placeholder="e.g. Our Science Experiment">
     <label for="student">Student name <span style="font-weight:400;color:#667085">(optional – printed on the QR card only, never put online)</span></label>
@@ -27,7 +27,8 @@
     <label for="url">Google Drive share link</label>
     <textarea id="url" placeholder="Paste the Google Drive share link, e.g. https://drive.google.com/file/d/…/view?usp=sharing"></textarea>
     <div class="hint">In Google Drive: right-click the video → Share → General access → <strong>“Anyone with the link”</strong> (Viewer) → Copy link. Keep the video in your personal Drive folder. Drive can take a few minutes to finish processing a newly uploaded video before it plays.</div>
-    <div class="row" style="margin-top:14px"><button id="add">Add video</button></div>
+    <div class="row" style="margin-top:14px"><button id="add">Add video</button><button id="cancelEdit" class="secondary" style="display:none">Cancel edit</button></div>
+    <div class="hint" id="editNote" style="display:none">Editing keeps the same QR code, so printed cards still work. Remember to download and upload the new videos.json afterwards.</div>
   </div>
 
   <div class="card">
@@ -87,6 +88,7 @@ function render() {
       <div class="meta"><div class="t">${VV.esc(v.title)} ${pill}</div>
       <div class="hint">${v.student ? "For: " + VV.esc(v.student) + " · " : ""}Added ${new Date(v.created).toLocaleDateString()}</div></div>
       <div class="row">
+        <button class="small secondary" data-act="edit" data-id="${v.id}">Edit</button>
         <button class="small secondary" data-act="test" data-id="${v.id}">Test</button>
         <button class="small secondary" data-act="copy" data-id="${v.id}">Copy link</button>
         <button class="small" data-act="print" data-id="${v.id}">Print QR</button>
@@ -95,14 +97,33 @@ function render() {
   }).join("");
 }
 
+let editId = null;
+function setEditMode(v) {
+  editId = v ? v.id : null;
+  $("formTitle").textContent = v ? "Edit video" : "1. Add a video";
+  $("add").textContent = v ? "Save changes" : "Add video";
+  $("cancelEdit").style.display = $("editNote").style.display = v ? "" : "none";
+  $("title").value = v ? v.title : ""; $("student").value = v ? v.student || "" : ""; $("url").value = v ? v.url : "";
+  if (v) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+$("cancelEdit").onclick = () => setEditMode(null);
+
 $("add").onclick = async () => {
   const title = $("title").value.trim(), student = $("student").value.trim();
   const url = VV.toEmbedUrl($("url").value);
   if (!title || !/^https:\/\//i.test(url)) { alert("Please enter a title and a Google Drive link (https://…)."); return; }
+  if (editId) {
+    const v = lib.find((x) => x.id === editId);
+    const { iv, ct } = await VV.encrypt({ t: title, u: url }, v.key); // same id + key => same QR code
+    Object.assign(v, { title, student, url, iv, ct });
+    save(); setEditMode(null); live = null; render();
+    alert("Saved. Download videos.json and upload it to GitHub to publish the change.");
+    return;
+  }
   const key = VV.randomB64u(32), id = VV.randomB64u(9);
   const { iv, ct } = await VV.encrypt({ t: title, u: url }, key);
   lib.push({ id, key, title, student, url, iv, ct, created: Date.now() });
-  save(); $("title").value = $("student").value = $("url").value = "";
+  save(); setEditMode(null);
   render();
 };
 
@@ -111,6 +132,7 @@ $("list").onclick = (e) => {
   if (cb) { e.target.checked ? selected.add(cb) : selected.delete(cb); return; }
   const act = e.target.dataset.act, v = lib.find((x) => x.id === e.target.dataset.id);
   if (!act || !v) return;
+  if (act === "edit") setEditMode(v);
   if (act === "test") window.open(linkFor(v), "_blank");
   if (act === "copy") navigator.clipboard.writeText(linkFor(v)).then(() => alert("Link copied."));
   if (act === "print") printCards([v]);
