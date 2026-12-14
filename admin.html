@@ -11,7 +11,7 @@
 <body>
 <div class="wrap">
   <h1>🎬 Video Vault — Admin</h1>
-  <p class="sub">Add SharePoint videos, print a private QR code for each one, and publish the list to your site.</p>
+  <p class="sub">Add Google Drive videos, print a private QR code for each one, and publish the list to your site.</p>
 
   <div class="banner">
     <strong>How it works:</strong> each video gets its own secret key, which lives <em>only</em> in its QR code. The public site just holds scrambled (encrypted) data, so a QR code opens that one video and nothing else.
@@ -24,9 +24,9 @@
     <input type="text" id="title" placeholder="e.g. Our Science Experiment">
     <label for="student">Student name <span style="font-weight:400;color:#667085">(optional – printed on the QR card only, never put online)</span></label>
     <input type="text" id="student" placeholder="e.g. Ella">
-    <label for="url">SharePoint link <em>or</em> embed code</label>
-    <textarea id="url" placeholder="Paste the SharePoint share link, or the <iframe …> embed code"></textarea>
-    <div class="hint">Best: in SharePoint open the video → Share → set “Anyone with the link can view” → copy link. If it won’t play inside the page, use the video’s <strong>Embed</strong> option and paste the whole embed code instead.</div>
+    <label for="url">Google Drive share link</label>
+    <textarea id="url" placeholder="Paste the Google Drive share link, e.g. https://drive.google.com/file/d/…/view?usp=sharing"></textarea>
+    <div class="hint">In Google Drive: right-click the video → Share → General access → <strong>“Anyone with the link”</strong> (Viewer) → Copy link. Keep the video in your personal Drive folder. Drive can take a few minutes to finish processing a newly uploaded video before it plays.</div>
     <div class="row" style="margin-top:14px"><button id="add">Add video</button></div>
   </div>
 
@@ -97,8 +97,8 @@ function render() {
 
 $("add").onclick = async () => {
   const title = $("title").value.trim(), student = $("student").value.trim();
-  const url = VV.extractUrl($("url").value);
-  if (!title || !/^https:\/\//i.test(url)) { alert("Please enter a title and a SharePoint link (https://…) or embed code."); return; }
+  const url = VV.toEmbedUrl($("url").value);
+  if (!title || !/^https:\/\//i.test(url)) { alert("Please enter a title and a Google Drive link (https://…)."); return; }
   const key = VV.randomB64u(32), id = VV.randomB64u(9);
   const { iv, ct } = await VV.encrypt({ t: title, u: url }, key);
   lib.push({ id, key, title, student, url, iv, ct, created: Date.now() });

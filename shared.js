@@ -45,6 +45,16 @@ const VV = (() => {
     return input;
   }
 
+  // Turns any Google Drive share link into the embeddable /preview URL.
+  // Other links (e.g. SharePoint) are passed through unchanged.
+  function toEmbedUrl(input) {
+    const url = extractUrl(input);
+    let m = url.match(/drive\.google\.com\/file\/d\/([\w-]+)/i) ||
+            url.match(/drive\.google\.com\/(?:open|uc)\?(?:[^#]*&)?id=([\w-]+)/i);
+    if (m) return `https://drive.google.com/file/d/${m[1]}/preview`;
+    return url;
+  }
+
   function qrSvg(text, px) {
     const qr = qrcode(0, "M");
     qr.addData(text);
@@ -61,5 +71,5 @@ const VV = (() => {
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  return { b64u, randomB64u, encrypt, decrypt, extractUrl, qrSvg, esc };
+  return { b64u, randomB64u, encrypt, decrypt, extractUrl, toEmbedUrl, qrSvg, esc };
 })();
