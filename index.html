@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Watch your video</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <div id="app" class="card center"><p>Loading…</p></div>
+</div>
+<script src="shared.js"></script>
+<script>
+(async () => {
+  const app = document.getElementById("app");
+  const show = (html) => (app.innerHTML = html);
+  const frag = location.hash.replace(/^#/, "");
+  const [id, key] = frag.split(".");
+
+  if (!id || !key) {
+    show(`<h1>🎬 Video viewing</h1>
+      <p class="sub">To watch a video, please scan the QR code you were given using your phone or iPad camera.</p>`);
+    return;
+  }
+  try {
+    const res = await fetch("videos.json?ts=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error("no list");
+    const data = await res.json();
+    const entry = (data.videos || []).find((v) => v.id === id);
+    if (!entry) throw new Error("missing");
+    const info = await VV.decrypt(entry, key);
+    document.title = info.t || "Video";
+    show(`<h1>${VV.esc(info.t || "Video")}</h1>
+      <div class="player"><iframe src="${VV.esc(info.u)}" allowfullscreen allow="autoplay; fullscreen; picture-in-picture" referrerpolicy="no-referrer"></iframe></div>
+      <p class="hint">Video not showing? <a href="${VV.esc(info.u)}" target="_blank" rel="noopener noreferrer">Open it in a new tab</a>.</p>`);
+  } catch (e) {
+    show(`<div class="msg"><strong>Sorry, this video can’t be opened.</strong><br>The QR code may be incomplete or the video may have been removed. Please check with your child’s teacher.</div>`);
+  }
+})();
+</script>
+</body>
+</html>

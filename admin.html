@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Video Vault – Admin</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>🎬 Video Vault — Admin</h1>
+  <p class="sub">Add SharePoint videos, print a private QR code for each one, and publish the list to your site.</p>
+
+  <div class="banner">
+    <strong>How it works:</strong> each video gets its own secret key, which lives <em>only</em> in its QR code. The public site just holds scrambled (encrypted) data, so a QR code opens that one video and nothing else.
+    <strong>Your library (with the keys) is stored in this browser only</strong> — use <em>Backup</em> regularly.
+  </div>
+
+  <div class="card">
+    <h2>1. Add a video</h2>
+    <label for="title">Video title</label>
+    <input type="text" id="title" placeholder="e.g. Our Science Experiment">
+    <label for="student">Student name <span style="font-weight:400;color:#667085">(optional – printed on the QR card only, never put online)</span></label>
+    <input type="text" id="student" placeholder="e.g. Ella">
+    <label for="url">SharePoint link <em>or</em> embed code</label>
+    <textarea id="url" placeholder="Paste the SharePoint share link, or the <iframe …> embed code"></textarea>
+    <div class="hint">Best: in SharePoint open the video → Share → set “Anyone with the link can view” → copy link. If it won’t play inside the page, use the video’s <strong>Embed</strong> option and paste the whole embed code instead.</div>
+    <div class="row" style="margin-top:14px"><button id="add">Add video</button></div>
+  </div>
+
+  <div class="card">
+    <h2>2. Your videos</h2>
+    <div class="row" style="margin-bottom:8px">
+      <button class="secondary small" id="selAll">Select all</button>
+      <button class="small" id="printSel">🖨️ Print selected QR cards</button>
+      <button class="secondary small" id="checkLive">Check what’s published</button>
+    </div>
+    <div id="list"></div>
+  </div>
+
+  <div class="card">
+    <h2>3. Publish to GitHub</h2>
+    <p>Click below to download <code>videos.json</code>, then upload it to your GitHub repository (replace the old one). New QR codes start working a minute or so after GitHub Pages updates.</p>
+    <div class="row">
+      <button id="export">⬇️ Download videos.json</button>
+      <button class="secondary" id="backup">Backup library (keep private!)</button>
+      <button class="secondary" id="restore">Restore backup…</button>
+      <input type="file" id="restoreFile" accept=".json" style="display:none">
+    </div>
+    <label for="base">Site address (used inside QR codes)</label>
+    <input type="url" id="base" placeholder="https://yourname.github.io/videovault/">
+    <label for="heading">Heading printed on QR cards</label>
+    <input type="text" id="heading" placeholder="Watch your child’s video">
+  </div>
+
+  <div id="sheet"></div>
+</div>
+
+<script src="vendor/qrcode.js"></script>
+<script src="shared.js"></script>
+<script>
+const LS = "videovault.library", LSB = "videovault.base", LSH = "videovault.heading";
+const $ = (id) => document.getElementById(id);
+let lib = JSON.parse(localStorage.getItem(LS) || "[]");
+const save = () => localStorage.setItem(LS, JSON.stringify(lib));
+let live = null; // set of ids found on the published site
+const selected = new Set();
+
+const defaultBase = () => location.href.replace(/admin\.html.*$/, "").replace(/[?#].*$/, "");
+$("base").value = localStorage.getItem(LSB) || (location.protocol.startsWith("http") ? defaultBase() : "");
+$("heading").value = localStorage.getItem(LSH) || "Watch your child’s video";
+$("base").onchange = () => localStorage.setItem(LSB, $("base").value.trim());
+$("heading").onchange = () => localStorage.setItem(LSH, $("heading").value.trim());
+
+const baseUrl = () => { let b = $("base").value.trim(); if (b && !b.endsWith("/")) b += "/"; return b; };
+const linkFor = (v) => `${baseUrl()}index.html#${v.id}.${v.key}`;
+
+function render() {
+  const el = $("list");
+  if (!lib.length) { el.innerHTML = '<p class="hint">No videos yet — add your first one above.</p>'; return; }
+  el.innerHTML = lib.map((v) => {
+    const pill = live === null ? "" : live.has(v.id) ? '<span class="pill ok">Published</span>' : '<span class="pill no">Not published yet</span>';
+    return `<div class="list-item">
+      <input type="checkbox" data-sel="${v.id}" ${selected.has(v.id) ? "checked" : ""} aria-label="select">
+      <div class="meta"><div class="t">${VV.esc(v.title)} ${pill}</div>
+      <div class="hint">${v.student ? "For: " + VV.esc(v.student) + " · " : ""}Added ${new Date(v.created).toLocaleDateString()}</div></div>
+      <div class="row">
+        <button class="small secondary" data-act="test" data-id="${v.id}">Test</button>
+        <button class="small secondary" data-act="copy" data-id="${v.id}">Copy link</button>
+        <button class="small" data-act="print" data-id="${v.id}">Print QR</button>
+        <button class="small danger" data-act="del" data-id="${v.id}">Remove</button>
+      </div></div>`;
+  }).join("");
+}
+
+$("add").onclick = async () => {
+  const title = $("title").value.trim(), student = $("student").value.trim();
+  const url = VV.extractUrl($("url").value);
+  if (!title || !/^https:\/\//i.test(url)) { alert("Please enter a title and a SharePoint link (https://…) or embed code."); return; }
+  const key = VV.randomB64u(32), id = VV.randomB64u(9);
+  const { iv, ct } = await VV.encrypt({ t: title, u: url }, key);
+  lib.push({ id, key, title, student, url, iv, ct, created: Date.now() });
+  save(); $("title").value = $("student").value = $("url").value = "";
+  render();
+};
+
+$("list").onclick = (e) => {
+  const cb = e.target.dataset.sel;
+  if (cb) { e.target.checked ? selected.add(cb) : selected.delete(cb); return; }
+  const act = e.target.dataset.act, v = lib.find((x) => x.id === e.target.dataset.id);
+  if (!act || !v) return;
+  if (act === "test") window.open(linkFor(v), "_blank");
+  if (act === "copy") navigator.clipboard.writeText(linkFor(v)).then(() => alert("Link copied."));
+  if (act === "print") printCards([v]);
+  if (act === "del" && confirm(`Remove “${v.title}”? Its QR code will stop working after you re-publish videos.json.`)) {
+    lib = lib.filter((x) => x.id !== v.id); selected.delete(v.id); save(); render();
+  }
+};
+$("selAll").onclick = () => { lib.forEach((v) => selected.add(v.id)); render(); };
+$("printSel").onclick = () => {
+  const vs = lib.filter((v) => selected.has(v.id));
+  if (!vs.length) return alert("Tick the videos you want to print first.");
+  printCards(vs);
+};
+
+function printCards(vs) {
+  if (!baseUrl()) return alert("Enter your site address (step 3) first so the QR codes point to the right place.");
+  $("sheet").innerHTML = vs.map((v) => `<div class="qrcard">
+      <h3>${VV.esc($("heading").value || "Watch your video")}</h3>
+      <div class="vt">${v.student ? "<strong>" + VV.esc(v.student) + "</strong> – " : ""}${VV.esc(v.title)}</div>
+      ${VV.qrSvg(linkFor(v), 240)}
+      <div class="how">📱 Scan with your phone or iPad camera</div>
+      <div class="priv">Private link – this code opens this one video only. Please don’t share it online.</div>
+    </div>`).join("");
+  setTimeout(() => window.print(), 100);
+}
+
+function download(name, obj) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" }));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$("export").onclick = () => download("videos.json", { videos: lib.map(({ id, iv, ct }) => ({ id, iv, ct })) });
+$("backup").onclick = () => download("videovault-backup-PRIVATE.json", { lib });
+$("restore").onclick = () => $("restoreFile").click();
+$("restoreFile").onchange = async (e) => {
+  try {
+    const d = JSON.parse(await e.target.files[0].text());
+    if (!Array.isArray(d.lib)) throw 0;
+    const have = new Set(lib.map((v) => v.id));
+    d.lib.forEach((v) => { if (!have.has(v.id)) lib.push(v); });
+    save(); render(); alert("Backup restored.");
+  } catch { alert("That doesn’t look like a Video Vault backup file."); }
+};
+
+$("checkLive").onclick = async () => {
+  try {
+    const r = await fetch(baseUrl() + "videos.json?ts=" + Date.now(), { cache: "no-store" });
+    const d = await r.json(); live = new Set((d.videos || []).map((v) => v.id)); render();
+  } catch { alert("Couldn’t read videos.json from your site yet. Check the site address and that you’ve uploaded the file."); }
+};
+render();
+</script>
+</body>
+</html>
