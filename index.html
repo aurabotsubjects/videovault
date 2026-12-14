@@ -22,7 +22,24 @@
 
   if (!id || !key) {
     show(`<h1>🎬 Video viewing</h1>
-      <p class="sub">To watch a video, please scan the QR code you were given using your phone or iPad camera.</p>`);
+      <p class="sub">To watch a video, please scan the QR code you were given using your phone or iPad camera.</p>
+      <p><button class="secondary small" id="adminBtn">🔒 Admin</button></p>
+      <form id="adminForm" style="display:none" class="row" onsubmit="return false" style="justify-content:center">
+        <input type="password" id="adminPw" placeholder="Admin password" autocomplete="current-password" style="max-width:240px">
+        <button class="small" id="adminGo">Enter</button>
+      </form>
+      <p class="hint" id="adminErr" style="color:#b42318"></p>`);
+    const form = document.getElementById("adminForm");
+    document.getElementById("adminBtn").onclick = () => { form.style.display = "flex"; form.style.justifyContent = "center"; document.getElementById("adminPw").focus(); };
+    const tryLogin = async () => {
+      const pw = document.getElementById("adminPw").value;
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pw));
+      const hex = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+      if (hex === "630d7ee44e8b80717b9e3a94f03ea7c374d96c0dcd5c1fadf45aeb32cae0e657") { sessionStorage.setItem("vvAdmin", "1"); location.href = "admin.html"; }
+      else document.getElementById("adminErr").textContent = "Incorrect password.";
+    };
+    document.getElementById("adminGo").onclick = tryLogin;
+    document.getElementById("adminPw").onkeydown = (e) => { if (e.key === "Enter") tryLogin(); };
     return;
   }
   try {
